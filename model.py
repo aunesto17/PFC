@@ -2,6 +2,7 @@ import torch
 import torch.nn as nn
 import tinycudann as tcnn
 
+# nn.Module para arquitectura personalizada
 class Voxels(nn.Module):
     
     def __init__(self, nb_voxels=100, scale=1, device='cpu'):
@@ -15,9 +16,9 @@ class Voxels(nn.Module):
         self.device = device
         self.scale = scale
         
-    def forward(self, xyz):
+    def forward(self, xyz, d):
         
-        x = xyz[:, 0]
+        x = xyz[:, 0] # todos los puntos en la primera dimension
         y = xyz[:, 1]
         z = xyz[:, 2]
         
@@ -34,15 +35,17 @@ class Voxels(nn.Module):
         return torch.sigmoid(colors_and_densities[:, :3]), torch.relu(colors_and_densities[:, -1:])
         
     
-    def intersect(self, x):
-        return self.forward(x)
+    def intersect(self, x, d):
+        return self.forward(x, d)
     
     
 class Nerf(nn.Module):
     
     def __init__(self, Lpos=10, Ldir=4, hidden_dim=256):
         super(Nerf, self).__init__()
-        
+
+        # positional encodings
+        # first five layers
         self.block1 = nn.Sequential(nn.Linear(Lpos * 6 + 3, hidden_dim), nn.ReLU(),
                                     nn.Linear(hidden_dim, hidden_dim), nn.ReLU(),
                                     nn.Linear(hidden_dim, hidden_dim), nn.ReLU(),
@@ -52,10 +55,10 @@ class Nerf(nn.Module):
         self.block2 = nn.Sequential(nn.Linear(hidden_dim + Lpos * 6 + 3, hidden_dim), nn.ReLU(),
                                     nn.Linear(hidden_dim, hidden_dim), nn.ReLU(),
                                     nn.Linear(hidden_dim, hidden_dim), nn.ReLU(),
-                                    nn.Linear(hidden_dim, hidden_dim + 1),)
+                                    nn.Linear(hidden_dim, hidden_dim + 1),) # sigma # no activation function for las layer
         
         self.rgb_head = nn.Sequential(nn.Linear(hidden_dim + Ldir * 6 + 3, hidden_dim // 2), nn.ReLU(),
-                                      nn.Linear(hidden_dim // 2, 3), nn.Sigmoid())
+                                      nn.Linear(hidden_dim // 2, 3), nn.Sigmoid()) # colors [0,1]
         
         self.Lpos = Lpos
         self.Ldir = Ldir

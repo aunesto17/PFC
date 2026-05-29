@@ -6,7 +6,8 @@ import matplotlib.pyplot as plt
 from torch.utils.data import DataLoader
 
 def get_rays(datapath, mode='train'):
-    
+
+    # cargamos todas las imagenes, poses y intrinsics
     pose_file_names = [f for f in os.listdir(datapath + f'/{mode}/pose') if f.endswith('.txt')]
     intrisics_file_names = [f for f in os.listdir(datapath + f'/{mode}/intrinsics') if f.endswith('.txt')]
     img_file_names = [f for f in os.listdir(datapath + '/imgs') if mode in f]
@@ -16,7 +17,7 @@ def get_rays(datapath, mode='train'):
     
     # Read
     N = len(pose_file_names)
-    poses = np.zeros((N, 4, 4))
+    poses = np.zeros((N, 4, 4)) # matrices 4x4
     intrinsics = np.zeros((N, 4, 4))
     
     images = []
@@ -31,7 +32,7 @@ def get_rays(datapath, mode='train'):
         intrinsics[i] = np.array(intrinsic, dtype=float).reshape(4, 4)
         
         # Read images
-        img = imageio.imread(datapath + '/imgs/' + name.replace('txt', 'png')) / 255.
+        img = imageio.imread(datapath + '/imgs/' + name.replace('txt', 'png')) / 255. # normalizamos el valor del pixel [0,1]
         images.append(img[None, ...])
     images = np.concatenate(images)
     
@@ -39,7 +40,11 @@ def get_rays(datapath, mode='train'):
     W = images.shape[2]
     
     if images.shape[3] == 4: #RGBA -> RGB
-        images = images[..., :3] * images[..., -1:] + (1 - images[..., -1:])
+        images = images[..., :3] * images[..., -1:] + (1 - images[..., -1:]) # white background 
+
+    plt.imshow(images[0])
+    plt.show()
+    print(images.max())
         
     rays_o = np.zeros((N, H*W, 3))
     rays_d = np.zeros((N, H*W, 3))
